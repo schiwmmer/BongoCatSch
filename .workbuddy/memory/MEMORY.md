@@ -9,7 +9,7 @@
 
 ## 项目身份
 - BongoCat fork，Rust workspace（入口 crates/bongocat-app），macOS 优先；远程 BongoCatSch.git（HTTPS+7890），分支 feat/pomodoro。
-- build script 缓存旧路径致链接失败（CubismCore）→ `cargo clean` 重建；**cross-target `bongocat-live2d-*` 必须 `/bin/rm -rf`（`cargo clean -p` 清不掉）**，否则 verify-app 链旧沙箱路径；沙箱内 codesign 报 No such file → verify-app 与 app 同步须非沙箱执行。瘦身 `just prune`，孤儿变体/权限流须 `just clean-dev`。
+- build script 缓存旧路径致链接失败(CubismCore)→`cargo clean`；cross-target `bongocat-live2d-*` 必须 `/bin/rm -rf`(`cargo clean -p` 清不掉)；verify-app/app 同步须非沙箱；瘦身 `just prune`/清理 `just clean-dev`（细节 archive/2026-10.md）。
 
 ## 硬规则：本机 APP 同步（每次 commit + push 后必须做）
 - `export PATH="$HOME/bin/swift-nosandbox-shim:$PATH"` → `just verify-app` → `pkill -f bongocat-app` → 旧 app 改名 `.previous` → `cp -R target/package/BongoCat.app /Applications/` → `xattr -dr com.apple.quarantine` → `open`。
@@ -27,17 +27,18 @@
 
 ## 构建与磁盘（关键）
 - ✅ `[profile.dev] incremental=false`：target 20G→7.8G；改后须清空 target 再重建。sccache 与 incremental 互斥。
-- ✅ `just target-health`（只读）：阈值 >10240 MiB / permission-flow >6 / 非 bongocat_ 变体 >8；稳态 ≈8027 MiB。`LAYERS_PER_REALM=10` vs `LAYERS_PER_STAGE=100`；`clippy -D warnings` 抓测试 `useless_conversion`。
+- ✅ `just target-health`(只读)：阈值 >10240MiB/permission-flow>6/非bongocat_变体>8，稳态≈8027MiB；`LAYERS_PER_REALM=10` vs `LAYERS_PER_STAGE=100`（细节 archive/2026-11.md）。
 
 ## 修仙体系（全量数值口径/UI坑/构建细节 → archive/2026-10.md）
 - 纯值状态机（时间由 PomodoroState 注入）；**日界必须用本地日**；等级=（境界−1）×100+层×10+阶，total_levels=1000；铁律①②（level 上限 cap_level() / spell=根骨×19+仙力×26、martial=力量×26+身法×15）→ archive/2026-10.md。
-- 锁妖塔分带（2026-11-08，细节见 memory/2026-11-08.md）：≤100 层三角带 1000–1200‰；≥101 层宽带逆 CDF（`deep_band_at` 按层插值）；横扫=打印 `warden_power`×1.3。
+- 锁妖塔分带（11-08）：≤100层三角带1000–1200‰；≥101层宽带逆CDF(`deep_band_at`按层插值)；横扫=`warden_power`×1.3（细节 archive/2026-11.md）。
 
 ## 预置模型行为绑定（三模型一致）
-- 绑定完全相同：`ParamEyeL/ROpen` 各1、`ParamAngleX/Y` 各10；`ParamAngleZ`/`ParamMouth*`/`ParamCheek`/`ParamBrow*` 全0 → tilt/smile/surprised/angry 物理不可呈现（非 bug）。帧顺序铁律：motion 声明的参数归 motion，其余归指针；用「指针精确为0」做守卫等于没写。
+- 三模型绑定相同：`ParamEyeL/ROpen`各1、`ParamAngleX/Y`各10，其余全0→tilt/smile等物理不可呈现(非bug)；帧顺序铁律：motion声明参数归motion其余归指针，「指针精确为0」做守卫无效（细节 archive/2026-10.md）。
 
 ## 部署形态（浏览器版 2026-11-01 / 小程序版 2026-11-02，详情 → archive/2026-10.md）
 - 浏览器版/小程序版部署形态（wasm 复用 bongocat-pomodoro/云库 pomodoro_saves RLS FORCE/OTP 登录/已上线域名/服务端硬规则/集合 saves/AppID touristappid）→ archive/2026-10.md。
 
 ## ARCHIVE 索引
-- 2026-10 → `archive/2026-10.md`：修仙全量数值口径、UI 要点坑清单、构建与磁盘细节、浏览器版/小程序版部署形态。
+- 2026-10 → `archive/2026-10.md`：修仙全量数值口径、UI 要点坑清单、构建与磁盘细节、部署形态。
+- 2026-11 → `archive/2026-11.md`：锁妖塔分带、会话战力、target-health、11-02~11-08 日志蒸馏。
